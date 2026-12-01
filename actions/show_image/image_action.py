@@ -10,7 +10,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, HTTPSHand
 from gi.repository import GLib
 from PIL import Image, UnidentifiedImageError
 from GtkHelper.GenerativeUI.ComboRow import ComboRow
-from GtkHelper.GenerativeUI.ScaleRow import ScaleRow
+from GtkHelper.GenerativeUI.EntryRow import EntryRow
 
 from HomeAssistantPlugin.actions.cores.base_core.base_core import requires_initialization
 from HomeAssistantPlugin.actions.cores.customization_core.customization_core import CustomizationCore
@@ -91,11 +91,10 @@ class ShowImage(CustomizationCore):
             title=image_const.LABEL_ATTRIBUTE,
             on_change=self._reload, can_reset=False, complex_var_name=True
         )
-        self.interval = ScaleRow(
-            self, image_const.SETTING_IMAGE_INTERVAL, image_const.DEFAULT_INTERVAL,
-            image_const.MIN_INTERVAL, image_const.MAX_INTERVAL,
-            title=image_const.LABEL_INTERVAL,
-            step=1, digits=0, on_change=self._reload, can_reset=False, complex_var_name=True
+        self.interval = EntryRow(
+            self, image_const.SETTING_IMAGE_INTERVAL, str(image_const.DEFAULT_INTERVAL),
+            title=image_const.LABEL_INTERVAL, on_change=self._reload,
+            can_reset=False, complex_var_name=True
         )
 
     def get_config_rows(self):

@@ -40,6 +40,13 @@ class ShowImageSettings(CustomizationSettings):
     def get_interval(self) -> int:
         """
         Get the update interval in seconds.
-        :return: the interval, 0 if the image is not updated automatically
+        :return: a valid interval, or 0 if the setting is invalid
         """
-        return self._action.get_settings()[image_const.SETTING_IMAGE][image_const.SETTING_INTERVAL]
+        value = self._action.get_settings()[image_const.SETTING_IMAGE][image_const.SETTING_INTERVAL]
+        try:
+            interval = int(value)
+        except (TypeError, ValueError):
+            return image_const.DEFAULT_INTERVAL
+        if not image_const.MIN_INTERVAL <= interval <= image_const.MAX_INTERVAL:
+            return image_const.DEFAULT_INTERVAL
+        return interval
