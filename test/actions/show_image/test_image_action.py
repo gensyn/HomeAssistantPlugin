@@ -185,7 +185,7 @@ class TestUpdateTimer(TestShowImage):
         self.assertIs(self.action._update_timer, second)
         self.action.refresh = Mock()
         self.assertFalse(self.action._on_update_timer(second))
-        self.action.refresh.assert_called_once_with()
+        self.action.refresh.assert_called_once_with(keep_image=True)
 
     @patch("HomeAssistantPlugin.actions.show_image.image_action.Timer")
     @patch("HomeAssistantPlugin.actions.show_image.image_action.Thread")
@@ -206,3 +206,30 @@ class TestUpdateTimer(TestShowImage):
         self.action.refresh(state)
         self.assertEqual(2, timer_cls.call_count)
         self.assertEqual(2, thread.call_count)
+
+
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.GLib.idle_add")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.load_image")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Thread")
+    def test_auto_update_keeps_old_image_until_new_one_loaded(self, thread, load, idle_add):
+        load.return_value = "new"
+        state = {"attributes": {"entity_picture": "/image"}}
+        self.action.refresh(keep_image=False, state=state)
+        self.action.set_media.reset_mock()
+        self.action.refresh(keep_image=True, state=state)
+        self.action.set_media.assert_not_called()
+        thread.call_args.kwargs["target"]()
+        idle_add.call_args.args[0]()
+        self.action.set_media.assert_called_once_with(image="new")
+
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Thread")
+    def test_auto_update_clears_when_hidden_or_no_image(self, thread):
+        self.action.refresh(keep_image=True, state={"attributes": {}})
+        self.action.set_media.assert_called_once_with()
+        thread.assert_not_called()
+        self.action.set_media.reset_mock()
+        self.action.settings.get_customizations.return_value = [
+            ImageCustomization("state", "==", "off", show=False)]
+        self.action.refresh(keep_image=True, state={"state": "off", "attributes": {"entity_picture": "/i"}})
+        self.action.set_media.assert_called_once_with()
+        thread.assert_not_called()

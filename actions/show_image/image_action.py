@@ -135,7 +135,7 @@ class ShowImage(CustomizationCore):
             return False
         self._update_timer = None
         if not getattr(self, "is_removed", False):
-            self.refresh()
+            self.refresh(keep_image=True)
         return False
 
     def on_remove(self):
@@ -148,7 +148,7 @@ class ShowImage(CustomizationCore):
         self.refresh()
 
     @requires_initialization
-    def refresh(self, state=None):
+    def refresh(self, state=None, keep_image=False):
         self._image_generation += 1
         generation = self._image_generation
         self._cancel_update_timer()
@@ -172,12 +172,15 @@ class ShowImage(CustomizationCore):
         self._load_customizations()
         self.set_enabled_disabled()
         value = state.get("state") if selected == "state" else attributes.get(selected)
-        self.set_media()
         show, interval = image_helper.get_image_settings(state, self.settings, self.plugin_base.backend.get_entity)
+        has_image = show and isinstance(value, str) and bool(value.strip())
+        # on auto-updates the old image stays until the new one is fully loaded
+        if not (keep_image and has_image):
+            self.set_media()
         if not show:
             return
         self._schedule_update(interval)
-        if not isinstance(value, str) or not value.strip():
+        if not has_image:
             return
 
         def download():
