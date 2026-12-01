@@ -14,6 +14,7 @@ class ShowImageSettings(CustomizationSettings):
 
     def __init__(self, action):
         super().__init__(action, image_const.SETTING_IMAGE, ImageCustomization)
+        self.normalize_interval(action)
 
         settings = self._action.get_settings()
         image = settings.get(image_const.SETTING_IMAGE)
@@ -25,10 +26,24 @@ class ShowImageSettings(CustomizationSettings):
                 and customization_const.SETTING_CUSTOMIZATIONS in image):
             return
         image.setdefault(image_const.SETTING_ATTRIBUTE, image_const.DEFAULT_ATTRIBUTE)
-        image.setdefault(image_const.SETTING_INTERVAL, image_const.DEFAULT_INTERVAL)
+        image.setdefault(image_const.SETTING_INTERVAL, str(image_const.DEFAULT_INTERVAL))
         image.setdefault(customization_const.SETTING_CUSTOMIZATIONS, [])
         settings[image_const.SETTING_IMAGE] = image
         self._action.set_settings(settings)
+
+    @staticmethod
+    def normalize_interval(action) -> None:
+        """Convert older numeric intervals before the text row loads its saved value."""
+        settings = action.get_settings()
+        image = settings.get(image_const.SETTING_IMAGE)
+        if not isinstance(image, dict) or image_const.SETTING_INTERVAL not in image:
+            return
+        interval = image[image_const.SETTING_INTERVAL]
+        if not isinstance(interval, str):
+            if isinstance(interval, float) and interval.is_integer():
+                interval = int(interval)
+            image[image_const.SETTING_INTERVAL] = str(interval)
+            action.set_settings(settings)
 
     def get_attribute(self) -> str:
         """

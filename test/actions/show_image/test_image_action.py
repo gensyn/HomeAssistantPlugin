@@ -85,6 +85,23 @@ class TestShowImage(unittest.TestCase):
         self.action.settings.get_customizations.return_value = []
         self.action.settings.get_interval.return_value = 0
 
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.CustomizationCore.create_ui_elements")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.ComboRow")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.EntryRow")
+    def test_numeric_interval_normalized_before_entry_row(self, entry_row, _combo_row, _super):
+        settings = {"image": {"interval": 25, "attribute": "entity_picture"}}
+        self.action.get_settings = Mock(return_value=settings)
+        self.action.set_settings = Mock()
+
+        def verify_entry(*_args, **_kwargs):
+            self.assertEqual("25", settings["image"]["interval"])
+            return Mock()
+
+        entry_row.side_effect = verify_entry
+        self.action.create_ui_elements()
+        entry_row.assert_called_once()
+        self.action.set_settings.assert_called_once_with(settings)
+
     @patch("HomeAssistantPlugin.actions.show_image.image_action.GLib.idle_add")
     @patch("HomeAssistantPlugin.actions.show_image.image_action.load_image")
     @patch("HomeAssistantPlugin.actions.show_image.image_action.Thread")

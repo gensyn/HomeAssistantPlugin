@@ -85,6 +85,7 @@ class ShowImage(CustomizationCore):
                          *args, **kwargs)
 
     def create_ui_elements(self):
+        ShowImageSettings.normalize_interval(self)
         super().create_ui_elements()
         self.attribute = ComboRow(
             self, image_const.SETTING_IMAGE_ATTRIBUTE, image_const.DEFAULT_ATTRIBUTE, [],
