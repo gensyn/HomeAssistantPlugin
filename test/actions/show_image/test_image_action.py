@@ -78,6 +78,9 @@ class TestShowImage(unittest.TestCase):
         self.action.get_settings = Mock(return_value={"image": {"attribute": "entity_picture"}})
         self.action.set_media = Mock()
         self.action.set_enabled_disabled = Mock()
+        self.action._load_customizations = Mock()
+        self.action.settings.get_attribute.return_value = "entity_picture"
+        self.action.settings.get_customizations.return_value = []
 
     @patch("HomeAssistantPlugin.actions.show_image.image_action.GLib.idle_add")
     @patch("HomeAssistantPlugin.actions.show_image.image_action.load_image")

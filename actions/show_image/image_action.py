@@ -11,8 +11,13 @@ from gi.repository import GLib
 from PIL import Image, UnidentifiedImageError
 from GtkHelper.GenerativeUI.ComboRow import ComboRow
 
-from HomeAssistantPlugin.actions.cores.base_core.base_core import BaseCore, requires_initialization
-from HomeAssistantPlugin.actions.cores.base_core.base_settings import BaseSettings
+from HomeAssistantPlugin.actions.cores.base_core.base_core import requires_initialization
+from HomeAssistantPlugin.actions.cores.customization_core.customization_core import CustomizationCore
+from HomeAssistantPlugin.actions.show_image import image_const, image_helper
+from HomeAssistantPlugin.actions.show_image.image_customization import ImageCustomization
+from HomeAssistantPlugin.actions.show_image.image_row import ImageRow
+from HomeAssistantPlugin.actions.show_image.image_settings import ShowImageSettings
+from HomeAssistantPlugin.actions.show_image.image_window import ImageWindow
 
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -66,29 +71,28 @@ def load_image(value, connection):
     raise ValueError("Too many redirects")
 
 
-class ShowImage(BaseCore):
+class ShowImage(CustomizationCore):
     """Show an entity's image on a key."""
 
     def __init__(self, *args, **kwargs):
         self.attribute = None
         self._image_generation = 0
-        super().__init__(settings_implementation=BaseSettings, track_entity=True, *args, **kwargs)
+        super().__init__(window_implementation=ImageWindow, customization_implementation=ImageCustomization,
+                         row_implementation=ImageRow, settings_implementation=ShowImageSettings, track_entity=True,
+                         *args, **kwargs)
 
     def create_ui_elements(self):
         super().create_ui_elements()
         self.attribute = ComboRow(
-            self, "image.attribute", "state", [], title="actions.home_assistant.image.attribute.label",
+            self, image_const.SETTING_IMAGE_ATTRIBUTE, image_const.DEFAULT_ATTRIBUTE, [],
+            title=image_const.LABEL_ATTRIBUTE,
             on_change=self._reload, can_reset=False, complex_var_name=True
         )
 
     def get_config_rows(self):
         self.refresh_lists()
-        return [self.domain_combo.widget, self.entity_combo.widget, self.attribute.widget]
-
-    def _on_ready(self):
-        super()._on_ready()
-        if self.initialized and not getattr(self, "is_removed", False):
-            self.refresh()
+        return [self.domain_combo.widget, self.entity_combo.widget, self.attribute.widget,
+                self.customization_expander.widget]
 
     def _get_domains(self):
         return self.plugin_base.backend.get_domains_for_entities(load_if_empty=False)
@@ -96,7 +100,10 @@ class ShowImage(BaseCore):
     @requires_initialization
     def set_enabled_disabled(self):
         super().set_enabled_disabled()
-        self.attribute.widget.set_sensitive(bool(self.settings.get_entity()))
+        is_entity_set = bool(self.settings.get_entity())
+        self.attribute.widget.set_sensitive(is_entity_set)
+        self.attribute.widget.set_subtitle(
+            image_const.EMPTY_STRING if is_entity_set else self.lm.get(image_const.LABEL_NO_ENTITY))
 
     @requires_initialization
     def on_change_domain(self, row, domain, old_domain):
@@ -117,16 +124,19 @@ class ShowImage(BaseCore):
             state = self.plugin_base.backend.get_entity(entity)
         state = state or {}
         attributes = state.get("attributes") or {}
-        selected = self.get_settings().get("image", {}).get("attribute", "state")
+        selected = self.settings.get_attribute()
         choices = ["state"] + sorted(key for key in attributes if key != "state")
         if selected and selected not in choices:
             choices.append(selected)
         current = [str(self.attribute.get_item_at(i)) for i in range(self.attribute.get_item_amount())]
         if current != choices:
             self.attribute.populate(choices, selected, trigger_callback=False)
+        self._load_customizations()
         self.set_enabled_disabled()
         value = state.get("state") if selected == "state" else attributes.get(selected)
         self.set_media()
+        if not image_helper.is_visible(state, self.settings, self.plugin_base.backend.get_entity):
+            return
         if not isinstance(value, str) or not value.strip():
             return
 
