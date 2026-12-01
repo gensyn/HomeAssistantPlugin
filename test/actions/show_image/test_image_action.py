@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent.absolut
 
 from PIL import Image
 from HomeAssistantPlugin.actions.show_image.image_action import ShowImage, load_image, MAX_IMAGE_BYTES
+from HomeAssistantPlugin.actions.show_image.image_customization import ImageCustomization
 
 
 class TestImageLoading(unittest.TestCase):
@@ -132,3 +133,59 @@ class TestUpdateTimer(TestShowImage):
         with patch("HomeAssistantPlugin.actions.show_image.image_action.Thread"):
             self.action.refresh({"attributes": {"entity_picture": "/first"}})
         timer_cls.assert_not_called()
+
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.GLib.idle_add")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Timer")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Thread")
+    def test_hidden_state_cancels_pending_and_queued_update(self, thread, timer_cls, idle_add):
+        self.action.settings.get_interval.return_value = 30
+        self.action.settings.get_customizations.return_value = [
+            ImageCustomization("state", "==", "off", show=False)
+        ]
+        visible = {"state": "on", "attributes": {"entity_picture": "/image"}}
+        hidden = {"state": "off", "attributes": {"entity_picture": "/image"}}
+        self.action.refresh(visible)
+        timer = timer_cls.return_value
+        queued_callback = timer_cls.call_args.args[1]
+        queued_callback()
+        idle_callback, *idle_args = idle_add.call_args.args
+        self.action.refresh(hidden)
+        timer.cancel.assert_called_once()
+        self.assertIsNone(self.action._update_timer)
+        self.assertEqual(1, thread.call_count)
+        self.assertEqual(1, timer_cls.call_count)
+        self.action.refresh = Mock()
+        self.assertFalse(idle_callback(*idle_args))
+        self.action.refresh.assert_not_called()
+
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Timer")
+    def test_stale_callback_does_not_clear_new_timer(self, timer_cls):
+        first, second = Mock(), Mock()
+        timer_cls.side_effect = [first, second]
+        self.action._schedule_update(10)
+        self.action._schedule_update(20)
+        self.assertFalse(self.action._on_update_timer(first))
+        self.assertIs(self.action._update_timer, second)
+        self.action.refresh = Mock()
+        self.assertFalse(self.action._on_update_timer(second))
+        self.action.refresh.assert_called_once_with()
+
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Timer")
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Thread")
+    def test_visibility_changes_resume_and_last_matching_rule_wins(self, thread, timer_cls):
+        self.action.settings.get_interval.return_value = 20
+        self.action.settings.get_customizations.return_value = [
+            ImageCustomization("state", "==", "playing", show=False),
+            ImageCustomization("state", "==", "playing", show=True),
+        ]
+        state = {"state": "playing", "attributes": {"entity_picture": "/image"}}
+        self.action.refresh(state)
+        self.assertEqual(1, timer_cls.call_count)
+        self.action.settings.get_customizations.return_value.reverse()
+        self.action.refresh(state)
+        self.assertEqual(1, timer_cls.call_count)
+        self.assertEqual(1, thread.call_count)
+        self.action.settings.get_customizations.return_value.reverse()
+        self.action.refresh(state)
+        self.assertEqual(2, timer_cls.call_count)
+        self.assertEqual(2, thread.call_count)

@@ -124,12 +124,14 @@ class ShowImage(CustomizationCore):
         self._cancel_update_timer()
         if not interval or interval <= 0:
             return
-        timer = Timer(interval, lambda: GLib.idle_add(self._on_update_timer))
+        timer = Timer(interval, lambda: GLib.idle_add(self._on_update_timer, timer))
         timer.daemon = True
         self._update_timer = timer
         timer.start()
 
-    def _on_update_timer(self):
+    def _on_update_timer(self, timer):
+        if timer is not self._update_timer:
+            return False
         self._update_timer = None
         if not getattr(self, "is_removed", False):
             self.refresh()
