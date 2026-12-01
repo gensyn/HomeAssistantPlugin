@@ -25,6 +25,7 @@ from HomeAssistantPlugin.actions.show_icon.icon_const import SHOW_ICON
 from HomeAssistantPlugin.actions.show_icon.icon_action import ShowIcon
 from HomeAssistantPlugin.actions.show_text.text_const import SHOW_TEXT
 from HomeAssistantPlugin.actions.show_text.text_action import ShowText
+from HomeAssistantPlugin.actions.show_image.image_action import ShowImage
 from HomeAssistantPlugin.actions.perform_action.perform_const import PERFORM_ACTION
 from HomeAssistantPlugin.actions.perform_action.perform_action import PerformAction
 from HomeAssistantPlugin.actions.level_dial.level_const import LEVEL_DIAL
@@ -96,15 +97,28 @@ class HomeAssistant(PluginBase):  # pylint: disable=too-few-public-methods
             }
         )
 
+        self.show_image_action_holder = ActionHolder(
+            plugin_base=self,
+            action_base=ShowImage,
+            action_id="HomeAssistantPlugin::ShowImage",
+            action_name="Show Image",
+            action_support={
+                Input.Key: ActionInputSupport.SUPPORTED,
+                Input.Dial: ActionInputSupport.UNSUPPORTED,
+                Input.Touchscreen: ActionInputSupport.UNSUPPORTED
+            }
+        )
+
         self.add_action_holder(self.perform_action_action_holder)
         self.add_action_holder(self.show_icon_action_holder)
         self.add_action_holder(self.show_text_action_holder)
         self.add_action_holder(self.level_dial_action_holder)
+        self.add_action_holder(self.show_image_action_holder)
 
         self.register(
             plugin_name=const.HOME_ASSISTANT,
             github_repo="https://github.com/gensyn/HomeAssistantPlugin",
-            plugin_version="1.2.0",
+            plugin_version="1.3.0",
             app_version="1.5.0-beta"
         )
 
