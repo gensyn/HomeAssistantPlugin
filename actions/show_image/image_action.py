@@ -179,7 +179,6 @@ class ShowImage(CustomizationCore):
             self.set_media()
         if not show:
             return
-        self._schedule_update(interval)
         if not has_image:
             return
 
@@ -195,6 +194,7 @@ class ShowImage(CustomizationCore):
                         self.set_media()
                     else:
                         self.set_media(image=image)
+                    self._schedule_update(interval)
                 return False
 
             GLib.idle_add(apply_image)
