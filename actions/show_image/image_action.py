@@ -187,11 +187,14 @@ class ShowImage(CustomizationCore):
             try:
                 image = load_image(value.strip(), self.plugin_base.connection)
             except (OSError, ValueError, URLError, UnidentifiedImageError, Image.DecompressionBombError):
-                return
+                image = None
 
             def apply_image():
                 if generation == self._image_generation and not getattr(self, "is_removed", False):
-                    self.set_media(image=image)
+                    if image is None:
+                        self.set_media()
+                    else:
+                        self.set_media(image=image)
                 return False
 
             GLib.idle_add(apply_image)
