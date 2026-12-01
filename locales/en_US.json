@@ -48,6 +48,7 @@
     "actions.home_assistant.text.unit_line_break_short.label": "Line break:",
     "actions.home_assistant.text.custom_text.label": "Customize:",
     "actions.home_assistant.text.no_entity.label": "No entity selected",
+    "actions.home_assistant.image.attribute.label": "Image attribute:",
 
     "actions.home_assistant.connection.connection_status.label": "Connection status",
 

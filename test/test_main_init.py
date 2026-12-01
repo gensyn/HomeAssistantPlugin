@@ -30,10 +30,11 @@ class TestMainInit(unittest.TestCase):
     @patch("HomeAssistantPlugin.main.ShowIcon")
     @patch("HomeAssistantPlugin.main.ShowText")
     @patch("HomeAssistantPlugin.main.LevelDial")
+    @patch("HomeAssistantPlugin.main.ShowImage")
     @patch("HomeAssistantPlugin.main.ActionHolder")
-    def test_init_success(self, action_holder_mock, level_dial_mock, show_text_mock, show_icon_mock, perform_action_mock, backend_mock, settings_mock,
+    def test_init_success(self, action_holder_mock, show_image_mock, level_dial_mock, show_text_mock, show_icon_mock, perform_action_mock, backend_mock, settings_mock,
                   register_mock, add_action_holder_mock):
-        action_holder_mock.side_effect = [perform_action_mock, show_icon_mock, show_text_mock, level_dial_mock]
+        action_holder_mock.side_effect = [perform_action_mock, show_icon_mock, show_text_mock, level_dial_mock, show_image_mock]
 
         host: str = "localhost"
         port: str = "8123"
@@ -56,7 +57,7 @@ class TestMainInit(unittest.TestCase):
         self.assertIsNone(instance.verify_certificate_switch)
         self.assertIsNone(instance.token_entry)
 
-        self.assertEqual(4, action_holder_mock.call_count)
+        self.assertEqual(5, action_holder_mock.call_count)
         action_holder_mock.assert_has_calls([
             call(
                 plugin_base=instance,
@@ -101,15 +102,27 @@ class TestMainInit(unittest.TestCase):
                     Input.Dial: ActionInputSupport.SUPPORTED,
                     Input.Touchscreen: ActionInputSupport.UNSUPPORTED
                 }
+            ),
+            call(
+                plugin_base=instance,
+                action_base=show_image_mock,
+                action_id="HomeAssistantPlugin::ShowImage",
+                action_name="Show Image",
+                action_support={
+                    Input.Key: ActionInputSupport.SUPPORTED,
+                    Input.Dial: ActionInputSupport.UNSUPPORTED,
+                    Input.Touchscreen: ActionInputSupport.UNSUPPORTED
+                }
             )
         ])
 
-        self.assertEqual(4, add_action_holder_mock.call_count)
+        self.assertEqual(5, add_action_holder_mock.call_count)
         add_action_holder_mock.assert_has_calls([
             call(perform_action_mock),
             call(show_icon_mock),
             call(show_text_mock),
-            call(level_dial_mock)
+            call(level_dial_mock),
+            call(show_image_mock)
         ])
 
         self.assertEqual(1, register_mock.call_count)
@@ -123,4 +136,3 @@ class TestMainInit(unittest.TestCase):
         settings_mock.assert_called_once_with(instance)
 
         backend_mock.assert_called_once_with(host, port, ssl, verify_certificate, token)
-

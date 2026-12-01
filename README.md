@@ -79,6 +79,10 @@
 - Show unit of measurement (with optional line breaks)
 - **Dynamic customization** based on state or attribute values
 
+### 🖼️ Show Image
+- Display an image URL from any entity's state or attribute
+- Automatically update the key image when the entity changes
+
 ### 🎛️ Level Dial
 - Control entity levels with a Stream Deck Plus dial
 - Supports lights (brightness), fans (speed), covers (position), and media players (volume)
@@ -135,6 +139,19 @@ Execute Home Assistant actions directly from your StreamDeck.
 - **Parameters** (optional): Configure action parameters
   - Only checked parameters are sent with the action
   - List shows all possible parameters (not all may be supported by the entity)
+
+---
+
+### 🖼️ Show Image
+
+Select an entity and the state or attribute containing an HTTP(S) image URL, such as
+`entity_picture_local` or `entity_picture` on a media player. Relative URLs are resolved
+against the configured Home Assistant server; requests to that server use its access token
+and certificate verification setting. External URLs do not receive the token.
+
+StreamController currently exposes image control as key media rather than an image background,
+so this action uses the key's icon/media layer and may share image control with other actions.
+Missing or invalid images clear the layer. Images are limited to 10 MiB and 16 megapixels.
 
 ---
 

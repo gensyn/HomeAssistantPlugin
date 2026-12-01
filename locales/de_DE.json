@@ -48,6 +48,7 @@
     "actions.home_assistant.text.unit_line_break_short.label": "Zeilenumbruch:",
     "actions.home_assistant.text.custom_text.label": "Anpassen:",
     "actions.home_assistant.text.no_entity.label": "Keine Entität ausgewählt",
+    "actions.home_assistant.image.attribute.label": "Bildattribut:",
 
     "actions.home_assistant.connection.connection_status.label": "Verbindungsstatus",
 
