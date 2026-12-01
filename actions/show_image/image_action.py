@@ -2,7 +2,7 @@
 
 from io import BytesIO
 import ssl
-from threading import Thread
+from threading import Thread, Timer
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener, HTTPSHandler
@@ -10,6 +10,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, HTTPSHand
 from gi.repository import GLib
 from PIL import Image, UnidentifiedImageError
 from GtkHelper.GenerativeUI.ComboRow import ComboRow
+from GtkHelper.GenerativeUI.ScaleRow import ScaleRow
 
 from HomeAssistantPlugin.actions.cores.base_core.base_core import requires_initialization
 from HomeAssistantPlugin.actions.cores.customization_core.customization_core import CustomizationCore
@@ -76,7 +77,9 @@ class ShowImage(CustomizationCore):
 
     def __init__(self, *args, **kwargs):
         self.attribute = None
+        self.interval = None
         self._image_generation = 0
+        self._update_timer = None
         super().__init__(window_implementation=ImageWindow, customization_implementation=ImageCustomization,
                          row_implementation=ImageRow, settings_implementation=ShowImageSettings, track_entity=True,
                          *args, **kwargs)
@@ -88,11 +91,17 @@ class ShowImage(CustomizationCore):
             title=image_const.LABEL_ATTRIBUTE,
             on_change=self._reload, can_reset=False, complex_var_name=True
         )
+        self.interval = ScaleRow(
+            self, image_const.SETTING_IMAGE_INTERVAL, image_const.DEFAULT_INTERVAL,
+            image_const.MIN_INTERVAL, image_const.MAX_INTERVAL,
+            title=image_const.LABEL_INTERVAL,
+            step=1, digits=0, on_change=self._reload, can_reset=False, complex_var_name=True
+        )
 
     def get_config_rows(self):
         self.refresh_lists()
         return [self.domain_combo.widget, self.entity_combo.widget, self.attribute.widget,
-                self.customization_expander.widget]
+                self.interval.widget, self.customization_expander.widget]
 
     def _get_domains(self):
         return self.plugin_base.backend.get_domains_for_entities(load_if_empty=False)
@@ -102,8 +111,34 @@ class ShowImage(CustomizationCore):
         super().set_enabled_disabled()
         is_entity_set = bool(self.settings.get_entity())
         self.attribute.widget.set_sensitive(is_entity_set)
+        self.interval.widget.set_sensitive(is_entity_set)
         self.attribute.widget.set_subtitle(
             image_const.EMPTY_STRING if is_entity_set else self.lm.get(image_const.LABEL_NO_ENTITY))
+
+    def _cancel_update_timer(self):
+        timer = self._update_timer
+        self._update_timer = None
+        if timer is not None:
+            timer.cancel()
+
+    def _schedule_update(self, interval):
+        self._cancel_update_timer()
+        if not interval or interval <= 0:
+            return
+        timer = Timer(interval, lambda: GLib.idle_add(self._on_update_timer))
+        timer.daemon = True
+        self._update_timer = timer
+        timer.start()
+
+    def _on_update_timer(self):
+        self._update_timer = None
+        if not getattr(self, "is_removed", False):
+            self.refresh()
+        return False
+
+    def on_remove(self):
+        self._cancel_update_timer()
+        super().on_remove()
 
     @requires_initialization
     def on_change_domain(self, row, domain, old_domain):
@@ -114,6 +149,7 @@ class ShowImage(CustomizationCore):
     def refresh(self, state=None):
         self._image_generation += 1
         generation = self._image_generation
+        self._cancel_update_timer()
         entity = self.settings.get_entity()
         if (getattr(self, "is_removed", False) or self._refresh_cancelled
                 or not entity or not self.plugin_base.backend.is_connected()):
@@ -135,8 +171,10 @@ class ShowImage(CustomizationCore):
         self.set_enabled_disabled()
         value = state.get("state") if selected == "state" else attributes.get(selected)
         self.set_media()
-        if not image_helper.is_visible(state, self.settings, self.plugin_base.backend.get_entity):
+        show, interval = image_helper.get_image_settings(state, self.settings, self.plugin_base.backend.get_entity)
+        if not show:
             return
+        self._schedule_update(interval)
         if not isinstance(value, str) or not value.strip():
             return
 

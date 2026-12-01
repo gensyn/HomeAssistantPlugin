@@ -49,6 +49,8 @@
     "actions.home_assistant.text.custom_text.label": "Anpassen:",
     "actions.home_assistant.text.no_entity.label": "Keine Entität ausgewählt",
     "actions.home_assistant.image.attribute.label": "Bildattribut:",
+    "actions.home_assistant.image.interval.label": "Aktualisierungsintervall (Sekunden, 0 = aus):",
+    "actions.home_assistant.image.interval_short.label": "Aktualisierungsintervall:",
     "actions.home_assistant.image.show_image.label": "Bild anzeigen:",
     "actions.home_assistant.image.no_entity.label": "Keine Entität ausgewählt",
     "actions.home_assistant.customization.image_title.label": "Bild anpassen",

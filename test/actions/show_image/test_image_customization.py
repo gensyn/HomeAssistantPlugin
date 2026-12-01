@@ -37,3 +37,24 @@ class TestImageHelper(unittest.TestCase):
         other = ImageCustomization("state", "==", "off", show=False)
         self.assertTrue(image_helper.is_visible(state, self.settings(hide, show, other)))
         self.assertFalse(image_helper.is_visible(state, self.settings(show, hide, other)))
+
+
+class TestImageInterval(unittest.TestCase):
+    def test_interval_roundtrip_and_none(self):
+        c = ImageCustomization("state", "==", "x", show=None, interval=30)
+        r = ImageCustomization.from_dict(c.export())
+        self.assertIsNone(r.get_show())
+        self.assertEqual(30, r.get_interval())
+        old = c.export()
+        del old["interval"]
+        self.assertIsNone(ImageCustomization.from_dict(old).get_interval())
+
+    def test_get_image_settings(self):
+        settings = Mock()
+        settings.get_interval.return_value = 10
+        settings.get_customizations.return_value = [
+            ImageCustomization("state", "==", "on", show=False, interval=None),
+            ImageCustomization("state", "==", "on", show=None, interval=5),
+        ]
+        self.assertEqual((False, 5), image_helper.get_image_settings({"state": "on"}, settings))
+        self.assertEqual((True, 10), image_helper.get_image_settings({"state": "off"}, settings))

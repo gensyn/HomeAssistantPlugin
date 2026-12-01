@@ -17,14 +17,27 @@ def get_condition_value(state: dict, condition_: condition.Condition,
                                      condition_.attribute)
 
 
-def is_visible(state: dict, settings: ShowImageSettings, get_entity: Callable[[str], dict] = None) -> bool:
+def get_image_settings(state: dict, settings: ShowImageSettings,
+                       get_entity: Callable[[str], dict] = None) -> tuple[bool, int]:
     """
-    Evaluates the customizations in order; the last matching one decides whether the image is shown.
+    Evaluates the customizations in order. For each value the last matching customization that sets it wins.
+    :return: whether the image is shown and the update interval in seconds (0 for no updates)
     """
     show = True
+    interval = settings.get_interval()
 
     for customization in settings.get_customizations():
         if customization.matches(lambda c: get_condition_value(state, c, get_entity)):
-            show = customization.get_show()
+            if customization.get_show() is not None:
+                show = customization.get_show()
+            if customization.get_interval() is not None:
+                interval = customization.get_interval()
 
-    return show
+    return show, interval
+
+
+def is_visible(state: dict, settings: ShowImageSettings, get_entity: Callable[[str], dict] = None) -> bool:
+    """
+    Whether the image is shown.
+    """
+    return get_image_settings(state, settings, get_entity)[0]

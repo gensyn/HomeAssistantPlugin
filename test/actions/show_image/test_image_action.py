@@ -69,6 +69,7 @@ class TestShowImage(unittest.TestCase):
         self.action.initialized = True
         self.action._refresh_cancelled = False
         self.action._image_generation = 0
+        self.action._update_timer = None
         self.action.settings = Mock()
         self.action.settings.get_entity.return_value = "media_player.test"
         self.action.plugin_base = Mock()
@@ -81,6 +82,7 @@ class TestShowImage(unittest.TestCase):
         self.action._load_customizations = Mock()
         self.action.settings.get_attribute.return_value = "entity_picture"
         self.action.settings.get_customizations.return_value = []
+        self.action.settings.get_interval.return_value = 0
 
     @patch("HomeAssistantPlugin.actions.show_image.image_action.GLib.idle_add")
     @patch("HomeAssistantPlugin.actions.show_image.image_action.load_image")
@@ -111,3 +113,22 @@ class TestShowImage(unittest.TestCase):
         self.action.refresh({"attributes": {"entity_picture": "/image"}})
         self.action.set_media.assert_called_once_with()
         thread.assert_not_called()
+
+
+class TestUpdateTimer(TestShowImage):
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Timer")
+    def test_interval_schedules_and_refresh_reschedules(self, timer_cls):
+        self.action.settings.get_interval.return_value = 30
+        with patch("HomeAssistantPlugin.actions.show_image.image_action.Thread"):
+            self.action.refresh({"attributes": {"entity_picture": "/first"}})
+            first = timer_cls.return_value
+            first.start.assert_called_once()
+            self.assertEqual(30, timer_cls.call_args.args[0])
+            self.action.refresh({"attributes": {"entity_picture": "/first"}})
+            first.cancel.assert_called_once()
+
+    @patch("HomeAssistantPlugin.actions.show_image.image_action.Timer")
+    def test_no_interval_no_timer(self, timer_cls):
+        with patch("HomeAssistantPlugin.actions.show_image.image_action.Thread"):
+            self.action.refresh({"attributes": {"entity_picture": "/first"}})
+        timer_cls.assert_not_called()

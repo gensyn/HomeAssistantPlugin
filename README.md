@@ -153,9 +153,11 @@ StreamController currently exposes image control as key media rather than an ima
 so this action uses the key's icon/media layer and may share image control with other actions.
 Missing or invalid images clear the layer. Images are limited to 10 MiB and 16 megapixels.
 
-**Customization:** The only option is whether the image is shown. Add customizations with
-conditions on the entity's state or attributes; they are evaluated in order and the last
-matching one decides whether the image is shown or hidden (shown by default).
+**Auto-update:** Set an update interval in seconds (0 disables it) to reload the image periodically.
+
+**Customization:** Customizations can change whether the image is shown and the update interval.
+Each option has a check box; only checked options are applied. Customizations are evaluated in order
+and for each option the last matching customization that sets it wins (shown by default).
 
 ---
 

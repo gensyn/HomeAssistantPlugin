@@ -17,6 +17,10 @@ class ImageRow(CustomizationRow):
         super().__init__(lm, customization_count, index, attributes, state, settings, get_entity)
 
         title = self._init_title(customization, lambda c: image_helper.get_condition_value(state, c, get_entity))
-        title += f"{self.lm.get(image_const.LABEL_SHOW_IMAGE)} {customization.get_show()}"
+        if customization.get_show() is not None:
+            title += f"\n{self.lm.get(image_const.LABEL_SHOW_IMAGE)} {customization.get_show()}"
+
+        if customization.get_interval() is not None:
+            title += f"\n{self.lm.get(image_const.LABEL_INTERVAL_SHORT)} {customization.get_interval()}"
 
         self.set_title(title)

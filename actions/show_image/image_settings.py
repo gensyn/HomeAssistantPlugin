@@ -21,9 +21,11 @@ class ShowImageSettings(CustomizationSettings):
             image = {}
         # actions created before customizations existed only have the attribute stored
         if (image_const.SETTING_ATTRIBUTE in image
+                and image_const.SETTING_INTERVAL in image
                 and customization_const.SETTING_CUSTOMIZATIONS in image):
             return
         image.setdefault(image_const.SETTING_ATTRIBUTE, image_const.DEFAULT_ATTRIBUTE)
+        image.setdefault(image_const.SETTING_INTERVAL, image_const.DEFAULT_INTERVAL)
         image.setdefault(customization_const.SETTING_CUSTOMIZATIONS, [])
         settings[image_const.SETTING_IMAGE] = image
         self._action.set_settings(settings)
@@ -34,3 +36,10 @@ class ShowImageSettings(CustomizationSettings):
         :return: the attribute
         """
         return self._action.get_settings()[image_const.SETTING_IMAGE][image_const.SETTING_ATTRIBUTE]
+
+    def get_interval(self) -> int:
+        """
+        Get the update interval in seconds.
+        :return: the interval, 0 if the image is not updated automatically
+        """
+        return self._action.get_settings()[image_const.SETTING_IMAGE][image_const.SETTING_INTERVAL]

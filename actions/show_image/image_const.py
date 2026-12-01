@@ -13,3 +13,14 @@ LABEL_NO_ENTITY = "actions.home_assistant.image.no_entity.label"
 DEFAULT_ATTRIBUTE = "state"
 
 CUSTOM_SHOW = "show"
+CUSTOM_INTERVAL = "interval"
+
+SETTING_INTERVAL = "interval"
+SETTING_IMAGE_INTERVAL = f"{SETTING_IMAGE}.{SETTING_INTERVAL}"
+DEFAULT_INTERVAL = 0
+MIN_INTERVAL = 0
+MAX_INTERVAL = 3600
+
+LABEL_INTERVAL = "actions.home_assistant.image.interval.label"
+LABEL_INTERVAL_SHORT = "actions.home_assistant.image.interval_short.label"
+ERROR = "error"
