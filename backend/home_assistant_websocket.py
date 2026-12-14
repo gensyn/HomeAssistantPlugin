@@ -21,6 +21,8 @@ ERRORS_TO_EXCEPT = (
 )
 
 RESPONSE_TIMEOUT = 10
+PING_INTERVAL = 30
+PING_TIMEOUT = 10
 
 
 class HomeAssistantWebsocket(WebSocketApp):
@@ -49,7 +51,7 @@ class HomeAssistantWebsocket(WebSocketApp):
         if not self._verify_certificate:
             ssl_opt[backend_const.CERT_REQS] = CERT_NONE
         self._ws_thread = current_thread()
-        super().run_forever(sslopt=ssl_opt)
+        super().run_forever(sslopt=ssl_opt, ping_interval=PING_INTERVAL, ping_timeout=PING_TIMEOUT)
 
     def _auth(self) -> None:
         """Authenticated with Home Assistant."""
